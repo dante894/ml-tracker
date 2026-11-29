@@ -1,39 +1,33 @@
+# Maven
 target/
-!.mvn/wrapper/maven-wrapper.jar
-!**/src/main/**/target/
-!**/src/test/**/target/
-.kotlin
+pom.xml.tag
+pom.xml.releaseBackup
+dependency-reduced-pom.xml
 
-### IntelliJ IDEA ###
-.idea/modules.xml
-.idea/jarRepositories.xml
-.idea/compiler.xml
-.idea/libraries/
-*.iws
+# IntelliJ IDEA (acá se guardan las variables de entorno de las ejecuciones, con credenciales)
+.idea/
 *.iml
+*.iws
 *.ipr
+out/
 
-### Eclipse ###
-.apt_generated
-.classpath
-.factorypath
-.project
-.settings
-.springBeans
-.sts4-cache
+# Bases de datos y datos locales (contienen datos de terceros y estadísticas de uso)
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
 
-### NetBeans ###
-/nbproject/private/
-/nbbuild/
-/dist/
-/nbdist/
-/.nb-gradle/
-build/
-!**/src/main/**/build/
-!**/src/test/**/build/
+# Secretos
+.env
+.env.*
+*.pem
+*.key
 
-### VS Code ###
-.vscode/
+# Registros
+*.log
 
-### Mac OS ###
+# Sistema operativo
+.DS_Store
+Thumbs.db
 .DS_Store
