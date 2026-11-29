@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" href="data:,">
+    <title>ML Tracker · Compará precios y seguí su evolución</title>
+    <style>
+        :root{--bg:#f5f6f8;--card:#fff;--tx:#1d2330;--mut:#6b7385;--bd:#e2e5ec;--ac:#2563eb;--up:#c2410c;--down:#15803d}
+        @media (prefers-color-scheme:dark){:root{--bg:#12151c;--card:#1b2030;--tx:#e8ebf3;--mut:#98a1b5;--bd:#2b3248;--ac:#6ea0ff;--up:#fb923c;--down:#4ade80}}
+        *{box-sizing:border-box}
+        body{margin:0;font:15px/1.4 system-ui,"Segoe UI",sans-serif;background:var(--bg);color:var(--tx)}
+        header{padding:14px 24px;border-bottom:1px solid var(--bd);background:var(--card);display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+        header strong{font-size:18px}
+        #cuenta{color:var(--mut)}
+        input,select{padding:8px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--tx);font:inherit}
+        input[type=number]{width:110px}
+
+        .hero{max-width:760px;margin:0 auto;padding:36px 24px 8px;text-align:center}
+        .hero h1{margin:0 0 10px;font-size:clamp(24px,4vw,34px);line-height:1.15}
+        .hero .sub{margin:0;color:var(--mut);font-size:16px}
+        .compacto .hero{padding-top:16px}
+        .compacto .hero h1{font-size:20px;margin:0}
+        .compacto .sub,.compacto .pasos,.compacto .chips,.compacto .nota{display:none}
+
+        .buscador{display:flex;gap:10px;padding:18px 24px 4px;max-width:880px;margin:0 auto}
+        #q{flex:1;min-width:0;padding:12px 14px;font-size:16px}
+        button#ir{padding:12px 22px;border:1px solid var(--ac);border-radius:8px;background:var(--ac);color:var(--bg);font:inherit;font-weight:600;cursor:pointer}
+        button#ir:disabled{opacity:.6;cursor:wait}
+        #estado{max-width:880px;margin:0 auto;padding:6px 24px;min-height:30px;color:var(--mut);font-size:13px;text-align:center}
+        #fuera{max-width:880px;margin:0 auto;padding:0 24px 6px;text-align:center;font-size:13px}
+
+        .chips{max-width:880px;margin:0 auto;padding:0 24px 8px;text-align:center;color:var(--mut);font-size:13px}
+        .chip{margin:3px;padding:5px 12px;border:1px solid var(--bd);border-radius:99px;background:var(--card);color:var(--tx);font:inherit;font-size:13px;cursor:pointer}
+        .chip:hover{border-color:var(--ac);color:var(--ac)}
+
+        .pasos{max-width:880px;margin:14px auto 6px;padding:0 24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+        .paso{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px}
+        .paso b{display:block;margin-bottom:4px}
+        .paso span{color:var(--mut);font-size:13px}
+        .nota{max-width:880px;margin:6px auto 0;padding:0 24px;color:var(--mut);font-size:12px;text-align:center}
+
+        .filtros{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;padding:14px 24px 16px}
+        main{padding:0 24px 32px}
+        .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+        .card{background:var(--card);border:1px solid var(--bd);border-radius:12px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column}
+        .card:hover{border-color:var(--ac)}
+        .img{aspect-ratio:1;background:var(--bg);display:flex;align-items:center;justify-content:center}
+        .img img{max-width:100%;max-height:100%;object-fit:contain}
+        .info{padding:12px;display:flex;flex-direction:column;gap:4px}
+        .t{font-weight:600;font-size:14px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical}
+        .m{color:var(--mut);font-size:12px}
+        .precio{font-size:18px;font-weight:700}
+        .tag{font-size:11px;padding:2px 8px;border-radius:99px;border:1px solid var(--bd);color:var(--mut);align-self:flex-start}
+        .var{font-size:12px;font-weight:600}
+        .var.up{color:var(--up)}
+        .var.down{color:var(--down)}
+        dialog{border:1px solid var(--bd);border-radius:14px;background:var(--card);color:var(--tx);max-width:640px;width:calc(100% - 32px);padding:0}
+        dialog::backdrop{background:rgba(0,0,0,.5)}
+        .dh{display:flex;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid var(--bd)}
+        .dh button{border:0;background:none;color:var(--tx);font-size:22px;cursor:pointer;line-height:1}
+        .db{padding:18px;display:grid;gap:14px}
+        .dl{display:grid;grid-template-columns:130px 1fr;gap:6px 12px;margin:0}
+        .dl dt{color:var(--mut)}
+        .dl dd{margin:0}
+        a{color:var(--ac)}
+        svg{width:100%;height:auto}
+        .vacio{padding:40px;text-align:center;color:var(--mut);grid-column:1/-1}
+        footer{padding:16px 24px;color:var(--mut);font-size:12px;text-align:center}
+    </style>
+</head>
+<body>
+<header><strong>ML Tracker</strong><span id="cuenta"></span></header>
+
+<section class="hero">
+    <h1>Encontrá el mejor precio y seguí cómo cambia</h1>
+    <p class="sub">Buscá un producto y mirá las publicaciones de Mercado Libre lado a lado. Guardamos el historial de precios para que veas si un producto está subiendo o bajando.</p>
+</section>
+
+<div class="buscador">
+    <input id="q" type="search" placeholder="Marca y modelo. Ej: motorola moto g06" aria-label="Buscar producto" autocomplete="off">
+    <button id="ir" type="button">Buscar</button>
+</div>
+<div id="estado" role="status" aria-live="polite"></div>
+<div id="fuera"></div>
+
+<div class="chips" id="chips">Probá con:
+    <button class="chip" type="button" data-q="moto g06">moto g06</button>
+    <button class="chip" type="button" data-q="motorola signature">motorola signature</button>
+    <button class="chip" type="button" data-q="nubwo">nubwo</button>
+</div>
+
+<section class="pasos">
+    <div class="paso"><b>1 · Buscá</b><span>Escribí marca y modelo. Si el producto es nuevo para nosotros, lo consultamos en Mercado Libre y puede tardar un poco.</span></div>
+    <div class="paso"><b>2 · Compará</b><span>Mirá el precio de distintos vendedores para el mismo producto.</span></div>
+    <div class="paso"><b>3 · Seguí</b><span>Abrí un producto para ver el gráfico de cómo cambió su precio desde que lo registramos.</span></div>
+</section>
+<p class="nota">Sitio independiente, sin vínculo con Mercado Libre. Los precios son informativos y pueden haber cambiado. Cubrimos productos de catálogo, no todas las publicaciones.</p>
+
+<div class="filtros">
+    <select id="grupo"><option value="">Todas las categorías</option></select>
+    <input id="min" type="number" min="0" placeholder="Mín" aria-label="Precio mínimo">
+    <input id="max" type="number" min="0" placeholder="Máx" aria-label="Precio máximo">
+    <select id="orden" aria-label="Orden">
+        <option value="">Nombre A-Z</option>
+        <option value="precio_asc">Precio: menor a mayor</option>
+        <option value="precio_desc">Precio: mayor a menor</option>
+        <option value="rating">Mejor puntuados</option>
+    </select>
+</div>
+
+<main><div id="grid" class="grid"></div></main>
+<footer>Contamos las visitas de forma anónima y agregada: no usamos cookies ni guardamos tu dirección IP.</footer>
+<dialog id="dlg"></dialog>
+
+<!-- Script 1: muestra en pantalla cualquier error, incluso de sintaxis del script siguiente -->
+<script>
+    window.addEventListener('error', function (e) {
+        var el = document.getElementById('estado');
+        if (el) el.textContent = 'Error de script: ' + e.message;
+    });
+</script>
+
+<script>
+    const $ = s => document.querySelector(s);
+    const dlg = $('#dlg');
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const money = (n, m) => { try { return new Intl.NumberFormat('es-AR', {style:'currency', currency: m || 'USD'}).format(n); } catch { return n; } };
+    const seguro = u => /^https:\/\//.test(u || '') ? u : '';
+    const fecha = s => String(s || '').replace('T', ' ').slice(0, 16);
+    const esperar = ms => new Promise(ok => setTimeout(ok, ms));
+    const aviso = t => { $('#estado').textContent = t; };
+    let datos = [];
+
+    async function api(ruta) {
+        const r = await fetch(ruta);
+        const tipo = r.headers.get('content-type') || '';
+        if (!tipo.includes('application/json')) {
+            throw new Error('El servidor no devolvió JSON. Abrí el panel desde http://localhost:8080 con Panel en ejecución.');
+        }
+        const j = await r.json();
+        if (!r.ok) throw new Error(j.error || r.status);
+        return j;
+    }
+
+    function variacion(p) {
+        if (p.precio_inicial == null || p.precio_inicial === p.precio) return null;
+        return (p.precio - p.precio_inicial) / p.precio_inicial * 100;
+    }
+    function badge(p) {
+        const v = variacion(p);
+        if (v == null) return '';
+        return `<span class="var ${v < 0 ? 'down' : 'up'}">${v < 0 ? '▼' : '▲'} ${Math.abs(v).toFixed(1)}%</span>`;
+    }
+
+    const card = (p, i) => `
+  <div class="card" onclick="detalle(${i})">
+    <div class="img">${seguro(p.imagen) ? `<img loading="lazy" src="${esc(p.imagen)}" alt="">` : ''}</div>
+    <div class="info">
+      <span class="tag">${esc(p.grupo)}</span>
+      <div class="t">${esc(p.titulo)}</div>
+      <div class="m">${esc(p.marca || '')}${p.rating ? ' · ★ ' + Number(p.rating).toFixed(1) : ''}</div>
+      <div class="precio">${money(p.precio, p.moneda)}</div>
+      ${badge(p)}
+    </div>
+  </div>`;
+
+    async function cargar() {
+        const ps = new URLSearchParams();
+        for (const id of ['q', 'grupo', 'min', 'max', 'orden']) {
+            const v = $('#' + id).value.trim();
+            if (v) ps.set(id, v);
+        }
+        try {
+            datos = await api('/api/productos?' + ps);
+            $('#cuenta').textContent = datos.length + ' productos';
+            $('#grid').innerHTML = datos.length ? datos.map(card).join('') : '<div class="vacio">Sin resultados</div>';
+        } catch (e) {
+            $('#grid').innerHTML = `<div class="vacio">Error: ${esc(e.message)}</div>`;
+        }
+    }
+
+    function grafico(h, moneda) {
+        if (h.length < 2) return h.length ? `Sin variaciones registradas (precio inicial ${money(h[0].precio, moneda)})` : 'Sin historial';
+        const W = 560, H = 160, P = 28;
+        const ys = h.map(x => x.precio), min = Math.min(...ys), max = Math.max(...ys), rango = (max - min) || 1;
+        const X = i => P + i * (W - 2 * P) / (h.length - 1);
+        const Y = v => H - P - (v - min) / rango * (H - 2 * P);
+        const pts = h.map((x, i) => `${X(i)},${Y(x.precio)}`).join(' ');
+        const puntos = h.map((x, i) =>
+            `<circle cx="${X(i)}" cy="${Y(x.precio)}" r="4" fill="var(--ac)"><title>${esc(fecha(x.fecha))}: ${money(x.precio, moneda)}</title></circle>`).join('');
+        return `<div>Historial de precios</div>
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Historial de precios">
+      <polyline points="${pts}" fill="none" stroke="var(--ac)" stroke-width="2"/>${puntos}
+      <text x="${P}" y="14" fill="var(--mut)" font-size="11">máx ${money(max, moneda)}</text>
+      <text x="${P}" y="${H - 6}" fill="var(--mut)" font-size="11">mín ${money(min, moneda)}</text>
+    </svg>`;
+    }
+
+    async function detalle(i) {
+        const p = datos[i];
+        const link = seguro(p.link);
+        dlg.innerHTML = `
+    <div class="dh"><strong>${esc(p.titulo)}</strong><button onclick="dlg.close()" aria-label="Cerrar">×</button></div>
+    <div class="db">
+      ${seguro(p.imagen) ? `<img src="${esc(p.imagen)}" alt="" style="max-height:220px;object-fit:contain">` : ''}
+      <dl class="dl">
+        <dt>Precio</dt><dd>${money(p.precio, p.moneda)} ${badge(p)}</dd>
+        <dt>Categoría</dt><dd>${esc(p.grupo)}</dd>
+        <dt>Marca</dt><dd>${esc(p.marca || '—')}</dd>
+        <dt>Puntuación</dt><dd>${p.rating ? '★ ' + Number(p.rating).toFixed(1) + ' / 5' : '—'}</dd>
+        <dt>Condición</dt><dd>${esc(p.condicion || '—')}</dd>
+        <dt>Vendedor</dt><dd>${esc(p.vendedor_id)}</dd>
+        <dt>Última lectura</dt><dd>${esc(fecha(p.visto))}</dd>
+        <dt>Enlace</dt><dd>${link ? `<a href="${esc(link)}" target="_blank" rel="noopener noreferrer">Ver en la fuente</a>` : '—'}</dd>
+      </dl>
+      <div id="hist" class="m">Cargando historial…</div>
+    </div>`;
+        dlg.showModal();
+        try {
+            $('#hist').innerHTML = grafico(await api('/api/historial?id=' + encodeURIComponent(p.id)), p.moneda);
+        } catch (e) {
+            $('#hist').textContent = 'No se pudo cargar el historial';
+        }
+    }
+
+    const slug = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+
+    function enlaceFuera(q, sinResultados) {
+        const s = slug(q);
+        if (!s) { $('#fuera').innerHTML = ''; return; }
+        const texto = sinResultados ? 'No encontramos ese producto en nuestro catálogo.' : '¿No es lo que buscabas?';
+        $('#fuera').innerHTML = `${texto} <a href="https://listado.mercadolibre.com.ar/${s}" target="_blank" rel="noopener noreferrer">Buscar «${esc(q)}» directamente en Mercado Libre ↗</a>`;
+    }
+
+    let buscando = false;
+    async function buscar() {
+        const q = $('#q').value.trim();
+        document.body.classList.add('compacto');
+        $('#fuera').innerHTML = '';
+        aviso('Buscando…');
+        await cargar();   // lo que ya está guardado aparece al instante
+        if (q.length < 3) { aviso('Escribí al menos 3 letras para buscar en Mercado Libre.'); return; }
+        if (buscando) return;
+        buscando = true;
+        $('#ir').disabled = true;
+        const inicio = Date.now();
+        try {
+            let r = await api('/api/buscar?q=' + encodeURIComponent(q));
+            for (let i = 0; i < 60 && (r.estado === 'EN_COLA' || r.estado === 'TRABAJANDO'); i++) {
+                const seg = Math.round((Date.now() - inicio) / 1000);
+                aviso(`Buscando en Mercado Libre… ${seg} s · ${datos.length} resultados hasta ahora`);
+                await esperar(3000);
+                r = await api('/api/estado?q=' + encodeURIComponent(q));
+                await cargar();   // los resultados nuevos van apareciendo
+            }
+            await cargar();
+            if (r.estado === 'LISTO') {
+                aviso(datos.length
+                    ? `Listo: ${datos.length} resultados para «${q}».`
+                    : `No encontramos publicaciones para «${q}» en el catálogo. Probá con marca y modelo, o buscalo directo en Mercado Libre con el enlace de abajo.`);
+            } else if (r.estado === 'ERROR') {
+                aviso(r.mensaje || 'No se pudo consultar Mercado Libre en este momento.');
+            } else if (r.estado === 'OCUPADO') {
+                aviso('Hay muchas búsquedas en curso. Probá de nuevo en un minuto.');
+            } else if (r.estado === 'SIN_CREDENCIALES') {
+                aviso('La búsqueda en vivo no está disponible en este momento.');
+            } else {
+                aviso('La búsqueda sigue en curso. Tocá Buscar de nuevo en un momento.');
+            }
+        } catch (e) {
+            aviso(e.message);
+        } finally {
+            buscando = false;
+            $('#ir').disabled = false;
+            enlaceFuera(q, datos.length === 0);
+        }
+    }
+
+    dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+    $('#ir').addEventListener('click', buscar);
+    $('#q').addEventListener('keydown', e => { if (e.key === 'Enter') buscar(); });
+    for (const chip of document.querySelectorAll('.chip'))
+        chip.addEventListener('click', () => { $('#q').value = chip.dataset.q; buscar(); });
+
+    // Al escribir o cambiar filtros solo se filtra lo ya guardado; Mercado Libre se consulta con Enter o Buscar
+    let t;
+    for (const zona of document.querySelectorAll('.buscador, .filtros'))
+        zona.addEventListener('input', () => { clearTimeout(t); t = setTimeout(cargar, 250); });
+    $('#q').addEventListener('input', () => {
+        if (!buscando && $('#q').value.trim().length >= 3)
+            aviso('Mostramos lo que ya tenemos guardado. Presioná Enter o «Buscar» para consultar también Mercado Libre.');
+    });
+
+    (async () => {
+        try {
+            for (const g of await api('/api/grupos')) {
+                const o = document.createElement('option');
+                o.value = g.grupo;
+                o.textContent = `${g.grupo} (${g.cantidad})`;
+                $('#grupo').append(o);
+            }
+        } catch (e) { /* sin categorías: el panel funciona igual */ }
+        cargar();
+    })();
+</script>
+</body>
+</html>
